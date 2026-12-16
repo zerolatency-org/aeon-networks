@@ -24,6 +24,7 @@ export function routerModel(
 		baseURL: config.baseURL,
 		apiKey: config.apiKey,
 		includeUsage: true,
+		supportsStructuredOutputs: true,
 		fetch: traceCapturingFetch(
 			(trace) => meter.addTrace(trace),
 			(work) => meter.track(work),
@@ -103,6 +104,8 @@ async function scanSse(
 export type RouterErrorCode =
 	| "RATE_LIMITED"
 	| "INSUFFICIENT_CREDITS"
+	| "ROUTER_AUTH_FAILED"
+	| "MODEL_UNAVAILABLE"
 	| "UPSTREAM_UNAVAILABLE"
 	| "BAD_REQUEST"
 	| "UNKNOWN";
@@ -115,8 +118,14 @@ export function routerErrorCode(err: unknown): RouterErrorCode {
 			return "RATE_LIMITED";
 		case 402:
 			return "INSUFFICIENT_CREDITS";
+		case 401:
+		case 403:
+			return "ROUTER_AUTH_FAILED";
+		case 404:
+			return "MODEL_UNAVAILABLE";
 		case 502:
 		case 503:
+		case 504:
 			return "UPSTREAM_UNAVAILABLE";
 		case 400:
 			return "BAD_REQUEST";

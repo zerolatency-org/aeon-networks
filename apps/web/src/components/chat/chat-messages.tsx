@@ -1,9 +1,12 @@
 // apps/web/src/components/chat/chat-messages.tsx
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { z } from "zod";
 
 import { AgentFace } from "@/components/agents/agent-face";
+import { ApprovalReview } from "@/components/jobs/approval-review";
 import type { AvatarChoice } from "@/lib/agents-parse";
 import { avatarTint } from "@/lib/avatar";
 import {
@@ -12,7 +15,14 @@ import {
 	type ModelPricing,
 } from "@/lib/chat-cost";
 import type { ChatMessage, ChatUsage } from "@/lib/chat-reducer";
+import { hireReason } from "@/lib/hire-status";
 import { parseMessageBlocks } from "@/lib/message-view";
+
+const hireResult = z.discriminatedUnion("status", [
+	z.object({ status: z.literal("pending_approval"), approvalId: z.uuid() }),
+	z.object({ status: z.literal("denied"), reason: z.string() }),
+	z.object({ status: z.literal("hired"), jobId: z.string().regex(/^\d+$/) }),
+]);
 
 export function ChatMessages({
 	messages,
@@ -114,6 +124,35 @@ export function ChatMessages({
 									}
 
 									if (block.type === "tool") {
+										const result =
+											block.toolName === "market_hire"
+												? hireResult.safeParse(block.result)
+												: null;
+										if (result?.success) {
+											const hire = result.data;
+											if (hire.status === "pending_approval")
+												return (
+													<ApprovalReview
+														key={hire.approvalId}
+														id={hire.approvalId}
+													/>
+												);
+											if (hire.status === "denied")
+												return (
+													<p key={block.toolCallId}>
+														{hireReason(hire.reason) ?? "The hire was blocked."}
+													</p>
+												);
+											return (
+												<Link
+													key={hire.jobId}
+													className="underline"
+													href={`/jobs/${hire.jobId}`}
+												>
+													Open job #{hire.jobId}
+												</Link>
+											);
+										}
 										return (
 											<div
 												// biome-ignore lint/suspicious/noArrayIndexKey: blocks within message
@@ -180,7 +219,7 @@ export function ChatMessages({
 										type="button"
 										onClick={() => {
 											const next = prompt("Edit message:", msg.content);
-											if (next && next.trim()) onEditLast(next.trim());
+											if (next?.trim()) onEditLast(next.trim());
 										}}
 										className="text-fg-3 hover:text-fg text-[11px] underline"
 									>

@@ -9,6 +9,7 @@ export {
 export {
 	canonicalJson,
 	fromB64url,
+	fromUtf8,
 	toB64url,
 	utf8,
 } from "./encoding";

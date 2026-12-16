@@ -14,6 +14,7 @@ import {
 import { fetchJobVerdict } from "@/lib/jobs-api";
 import { useJobPolling } from "@/lib/use-job-polling";
 import { JobActions } from "./job-actions";
+import { JobResult } from "./job-result";
 import { SubJobsTree } from "./sub-jobs-tree";
 
 const STATUS_ICONS = {
@@ -144,6 +145,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
 
 			{/* Actions (if available to current user) */}
 			<JobActions job={job} />
+			<JobResult key={job.jobId} job={job} />
 
 			{/* Timeline Progress */}
 			<div className={card}>
@@ -193,7 +195,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
 						</h2>
 						<span
 							className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-								verdict.verdict === "accept"
+								verdict.verdict === "pass"
 									? "bg-moss/10 text-moss"
 									: "bg-ember/10 text-ember"
 							}`}

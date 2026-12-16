@@ -9,7 +9,7 @@ import { COLOR_TOKENS, MEANING_TOKENS } from "@/lib/tokens";
 const tokensCss = readFileSync(
 	join(import.meta.dir, "../src/styles/tokens.css"),
 	"utf8",
-);
+).replaceAll("\r\n", "\n");
 
 /** Text between `selector {` and its closing brace. The blocks have no nesting. */
 function block(css: string, selector: string): string {

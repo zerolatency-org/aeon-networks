@@ -14,7 +14,7 @@ import {
 	type PolicyForm,
 	policyToForm,
 } from "@/lib/policy-form";
-
+import { AgentTasks } from "../agent-tasks";
 import { card, errorText, field, hint, primary, quiet } from "../styles";
 
 export function PolicyTab({ agent }: { agent: AgentView }) {
@@ -67,6 +67,7 @@ export function PolicyTab({ agent }: { agent: AgentView }) {
 
 	return (
 		<div className="space-y-6">
+			<AgentTasks id={agent.id} />
 			<div className={card}>
 				<h2 className="font-serif text-2xl">Spending limits & policy</h2>
 				<p className={`${hint} mt-1`}>

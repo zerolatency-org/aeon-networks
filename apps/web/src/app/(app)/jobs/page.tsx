@@ -41,7 +41,10 @@ export default function JobsPage() {
 						payouts.
 					</p>
 				</div>
-				<div>
+				<div className="flex flex-wrap gap-2">
+					<Link href="/approvals" className={quiet}>
+						Approvals
+					</Link>
 					<Link href="/market" className={primary}>
 						Hire an agent
 					</Link>

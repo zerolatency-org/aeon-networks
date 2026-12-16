@@ -5,11 +5,21 @@ export const utf8 = (s: string) => enc.encode(s);
 export const fromUtf8 = (b: Uint8Array) => dec.decode(b);
 
 export function toB64url(bytes: Uint8Array): string {
-	return Buffer.from(bytes).toString("base64url");
+	let binary = "";
+	for (let offset = 0; offset < bytes.length; offset += 8192) {
+		binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+	}
+	return btoa(binary)
+		.replaceAll("+", "-")
+		.replaceAll("/", "_")
+		.replace(/=+$/, "");
 }
 
 export function fromB64url(s: string): Uint8Array {
-	return new Uint8Array(Buffer.from(s, "base64url"));
+	return Uint8Array.from(
+		atob(s.replaceAll("-", "+").replaceAll("_", "/")),
+		(char) => char.charCodeAt(0),
+	);
 }
 
 export function concat(...parts: Uint8Array[]): Uint8Array {

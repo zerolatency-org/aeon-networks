@@ -20,22 +20,47 @@ export type Reply =
 
 export type MockRouter = Awaited<ReturnType<typeof startMockRouter>>;
 
-export function startMockRouter() {
+export function startMockRouter(
+	options: {
+		port?: number;
+		models?: readonly string[];
+		reply?: (body: Record<string, unknown>) => Reply;
+		recordRequests?: boolean;
+	} = {},
+) {
 	const queue: Reply[] = [];
 	const requests: { body: Record<string, unknown>; aborted: () => boolean }[] =
 		[];
 	let seq = 0;
 
 	const server = Bun.serve({
-		port: 0,
+		hostname: "127.0.0.1",
+		port: options.port ?? 0,
 		idleTimeout: 30,
 		async fetch(req) {
-			if (!new URL(req.url).pathname.endsWith("/chat/completions")) {
+			const { pathname } = new URL(req.url);
+			if (
+				req.method === "GET" &&
+				pathname.endsWith("/models") &&
+				options.models
+			) {
+				return Response.json({
+					data: options.models.map((id) => ({
+						id,
+						supported_parameters: ["tools", "response_format"],
+						supported_formats: ["openai"],
+					})),
+				});
+			}
+			if (!pathname.endsWith("/chat/completions")) {
 				return new Response("not found", { status: 404 });
 			}
 			const body = (await req.json()) as Record<string, unknown>;
-			requests.push({ body, aborted: () => req.signal.aborted });
-			const reply = queue.shift() ?? { text: ["(no script)"] };
+			if (options.recordRequests !== false) {
+				requests.push({ body, aborted: () => req.signal.aborted });
+			}
+			const reply = queue.shift() ??
+				options.reply?.(body) ?? { text: ["(no script)"] };
 			const id = `chatcmpl-${++seq}`;
 
 			if ("status" in reply) {

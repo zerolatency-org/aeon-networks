@@ -53,6 +53,7 @@
       "dependencies": {
         "@aeon/api": "workspace:*",
         "@aeon/chain": "workspace:*",
+        "@aeon/crypto": "workspace:*",
         "@dicebear/collection": "^9.4.2",
         "@dicebear/core": "9.4.2",
         "@dicebear/open-peeps": "^9.4.2",

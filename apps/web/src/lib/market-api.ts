@@ -21,6 +21,7 @@ export type HireConfig = {
 	escrow: string;
 	agentPublicKey: string;
 	verifier: string | null;
+	verifierPublicKey?: string;
 };
 
 export type MarketAgentDetail = MarketItem & {
@@ -90,11 +91,23 @@ export function parseMarketAgent(json: unknown): MarketAgentDetail | null {
 			typeof h.escrow === "string" &&
 			typeof h.agentPublicKey === "string"
 		) {
+			const verifier =
+				h.verifier && typeof h.verifier === "object"
+					? (h.verifier as Record<string, unknown>)
+					: null;
 			hire = {
 				chainId: h.chainId,
 				escrow: h.escrow,
 				agentPublicKey: h.agentPublicKey,
-				verifier: typeof h.verifier === "string" ? h.verifier : null,
+				verifier:
+					typeof verifier?.address === "string"
+						? verifier.address
+						: typeof h.verifier === "string"
+							? h.verifier
+							: null,
+				...(typeof verifier?.publicKey === "string"
+					? { verifierPublicKey: verifier.publicKey }
+					: {}),
 			};
 		}
 	}

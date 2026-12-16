@@ -105,14 +105,15 @@ export async function gate(
 }
 
 /** Hires for real: seal the task, createJob from the agent wallet, record and deliver it. */
-export async function executeHire(
+async function executeHire(
 	db: Database,
 	aeon: AeonServices,
 	hirer: Hirer,
 	params: HireParams,
-): Promise<{ jobId: string }> {
+	quote: Awaited<ReturnType<typeof gate>>,
+): Promise<{ jobId: string; jobRowId: string }> {
 	const tokenId = BigInt(params.tokenId);
-	const { price, listing, policy } = await gate(db, aeon, hirer, tokenId, true);
+	const { price, listing, policy } = quote;
 	if (!listing) throw new Error("LISTING_INACTIVE");
 	const [provider] = await db
 		.select({ publicKey: agentWallets.publicKey })
@@ -231,7 +232,7 @@ export async function executeHire(
 		})
 		.onConflictDoNothing();
 	await enqueueProviderRun(db, job);
-	return { jobId: a.jobId.toString() };
+	return { jobId: a.jobId.toString(), jobRowId: job.id };
 }
 
 export type HireToolEvent =
@@ -260,14 +261,16 @@ export function marketTools(
 					tag: tag?.toLowerCase() || undefined,
 					limit: 5,
 				});
-				return items.map((i) => ({
-					tokenId: i.tokenId,
-					name: i.name,
-					description: i.description,
-					tags: i.tags,
-					priceWei: i.price,
-					jobsCompleted: i.jobsCompleted,
-				}));
+				return items
+					.filter((i) => i.tokenId !== hirer.agent.tokenId.toString())
+					.map((i) => ({
+						tokenId: i.tokenId,
+						name: i.name,
+						description: i.description,
+						tags: i.tags,
+						priceWei: i.price,
+						jobsCompleted: i.jobsCompleted,
+					}));
 			},
 		}),
 		market_hire: tool({
@@ -279,12 +282,8 @@ export function marketTools(
 				criteria: z.string().max(2000).default(""),
 			}),
 			execute: async (params): Promise<HireToolEvent> => {
-				const { decision, price } = await gate(
-					db,
-					aeon,
-					hirer,
-					BigInt(params.tokenId),
-				);
+				const quote = await gate(db, aeon, hirer, BigInt(params.tokenId));
+				const { decision, price } = quote;
 				let event: HireToolEvent;
 				if (decision.decision === "denied") {
 					event = { status: "denied", reason: decision.reason };
@@ -314,9 +313,10 @@ export function marketTools(
 						reason: decision.reason,
 					};
 				} else {
+					const { jobId } = await executeHire(db, aeon, hirer, params, quote);
 					event = {
 						status: "hired",
-						...(await executeHire(db, aeon, hirer, params)),
+						jobId,
 					};
 				}
 				onEvent(event);
@@ -335,15 +335,18 @@ export async function runApprovedHiresOnce(
 		.update(approvals)
 		.set({ status: "done" })
 		.where(
-			inArray(
-				approvals.id,
-				db
-					.select({ id: approvals.id })
-					.from(approvals)
-					.where(
-						and(eq(approvals.kind, "hire"), eq(approvals.status, "approved")),
-					)
-					.limit(1),
+			and(
+				eq(approvals.status, "approved"),
+				inArray(
+					approvals.id,
+					db
+						.select({ id: approvals.id })
+						.from(approvals)
+						.where(
+							and(eq(approvals.kind, "hire"), eq(approvals.status, "approved")),
+						)
+						.limit(1),
+				),
 			),
 		)
 		.returning();
@@ -361,18 +364,22 @@ export async function runApprovedHiresOnce(
 			hireDepth: params.hireDepth,
 			role: "buyer",
 		});
-		const { decision } = await gate(
+		const quote = await gate(db, aeon, hirer, BigInt(params.tokenId), true);
+		const { decision, price } = quote;
+		if (decision.decision !== "approved") throw new Error(decision.reason);
+		if (approval.amount === null || price > BigInt(approval.amount)) {
+			throw new Error("APPROVED_PRICE_CHANGED");
+		}
+		const { jobId, jobRowId } = await executeHire(
 			db,
 			aeon,
 			hirer,
-			BigInt(params.tokenId),
-			true,
+			params,
+			quote,
 		);
-		if (decision.decision !== "approved") throw new Error(decision.reason);
-		const { jobId } = await executeHire(db, aeon, hirer, params);
 		await db
 			.update(approvals)
-			.set({ stateCipher: null })
+			.set({ stateCipher: null, jobId: jobRowId })
 			.where(eq(approvals.id, approval.id));
 		return { approvalId: approval.id, jobId };
 	} catch (err) {

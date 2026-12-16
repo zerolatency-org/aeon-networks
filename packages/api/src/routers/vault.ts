@@ -1,13 +1,15 @@
 // packages/api/src/routers/vault.ts
 // Archive plumbing. Uploads are ciphertext the server cannot read (a client's own vault);
 // an agent's archive is read and changed with the agent's key, which the server holds.
+
+import { fromUtf8 } from "@aeon/crypto/encoding";
 import { agents, agentWallets } from "@aeon/db/schema/aeon";
 import type { Root } from "@aeon/storage";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { agentVault, openAgentKey } from "../agent-keys";
+import { agentVault, openAgentKey, withVaultWrite } from "../agent-keys";
 import type { AeonServices } from "../context";
 import { aeonProcedure } from "../index";
 
@@ -17,6 +19,10 @@ const fail = (code: string, status: number, message = code) =>
 /** Largest blob the server relays to 0G in one call. */
 export const VAULT_UPLOAD_MAX = 2 * 1024 * 1024;
 const Root32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
+const ArchiveEntry = z.object({
+	id: z.uuid(),
+	jobId: z.string().regex(/^\d{1,30}$/),
+});
 
 function storeOf(aeon: AeonServices) {
 	if (!aeon.store)
@@ -86,22 +92,43 @@ export const vaultRouter = {
 			};
 		}),
 
-	/** Deletes an archived job: drops its key from the manifest and re-anchors. */
-	deleteArchived: aeonProcedure
-		.route({ method: "POST", path: "/agents/{id}/archive/{jobId}/delete" })
-		.input(
-			z.object({
-				id: z.string().uuid(),
-				jobId: z.string().regex(/^\d{1,30}$/),
-			}),
-		)
+	restoreArchived: aeonProcedure
+		.route({ method: "GET", path: "/agents/{id}/archive/{jobId}" })
+		.input(ArchiveEntry)
 		.handler(async ({ context, input }) => {
 			const { agent, wallet } = await ownedAgent(context, input.id);
 			const vault = agentVault(context.aeon, storeOf(context.aeon), {
 				tokenId: agent.tokenId,
 				privateKey: await openAgentKey(context.aeon, wallet),
 			});
-			const saved = await vault.remove(input.jobId);
+			const plaintext = await vault.restoreEntry(input.jobId);
+			if (!plaintext) throw fail("NOT_FOUND", 404, "Not in the archive");
+			const document = fromUtf8(plaintext);
+			let content = document;
+			try {
+				const parsed = z
+					.object({ content: z.string() })
+					.safeParse(JSON.parse(document));
+				if (parsed.success) content = parsed.data.content;
+			} catch {
+				// Older entries can contain the result text directly.
+			}
+			return { jobId: input.jobId, content };
+		}),
+
+	/** Deletes an archived job: drops its key from the manifest and re-anchors. */
+	deleteArchived: aeonProcedure
+		.route({ method: "POST", path: "/agents/{id}/archive/{jobId}/delete" })
+		.input(ArchiveEntry)
+		.handler(async ({ context, input }) => {
+			const { agent, wallet } = await ownedAgent(context, input.id);
+			const vault = agentVault(context.aeon, storeOf(context.aeon), {
+				tokenId: agent.tokenId,
+				privateKey: await openAgentKey(context.aeon, wallet),
+			});
+			const saved = await withVaultWrite(context.db, agent.id, () =>
+				vault.remove(input.jobId),
+			);
 			if (!saved) throw fail("NOT_FOUND", 404, "Not in the archive");
 			return saved;
 		}),

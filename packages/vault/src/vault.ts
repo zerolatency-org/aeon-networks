@@ -104,6 +104,14 @@ export function createVault(deps: VaultDeps) {
 		return { manifestRoot: root, txHash };
 	}
 
+	async function read(entry: ManifestEntry) {
+		return open(
+			fromB64url(entry.key),
+			await store.get(entry.rootHash),
+			entryContext(entry.jobId),
+		);
+	}
+
 	return {
 		load,
 
@@ -137,18 +145,19 @@ export function createVault(deps: VaultDeps) {
 		},
 
 		/** Everything readable from the chain anchor and the store alone. */
+		async restoreEntry(jobId: string) {
+			const manifest = await load();
+			const entry = manifest.entries.find((item) => item.jobId === jobId);
+			return entry ? read(entry) : null;
+		},
+
 		async restore() {
 			const manifest = await load();
 			const out: { jobId: string; plaintext: Uint8Array }[] = [];
 			for (const e of manifest.entries) {
-				const sealed = await store.get(e.rootHash);
 				out.push({
 					jobId: e.jobId,
-					plaintext: await open(
-						fromB64url(e.key),
-						sealed,
-						entryContext(e.jobId),
-					),
+					plaintext: await read(e),
 				});
 			}
 			return out;

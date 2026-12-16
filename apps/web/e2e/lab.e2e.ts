@@ -1,7 +1,7 @@
 // apps/web/e2e/lab.e2e.ts
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { isolate } from "./support";
+import { githubUser, mockApi } from "./support";
 
 const SECTIONS = [
 	"Color",
@@ -96,21 +96,7 @@ for (const theme of ["dark", "light"] as const) {
 }
 
 test("loads with no console errors", async ({ page }) => {
-	const problems: string[] = [];
-	page.on("console", (m) => {
-		// The favicon arrives in F8; its 404 is not a bug in F0.
-		if (m.type() === "error" && !m.location().url.includes("favicon"))
-			problems.push(m.text());
-	});
-	page.on("pageerror", (e) => problems.push(e.message));
-
-	await page.goto("/lab");
-	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-	expect(problems).toEqual([]);
-});
-
-test("loads with no console errors", async ({ page }) => {
-	await isolate(page);
+	await mockApi(page, { user: githubUser });
 	const problems: string[] = [];
 	page.on("console", (m) => {
 		const url = m.location().url;

@@ -7,12 +7,12 @@ import { fromUtf8 } from "@aeon/crypto/encoding";
 import type { Database } from "@aeon/db";
 import { agentTasks } from "@aeon/db/schema/autonomy";
 import {
+	activeModel,
 	buyerRole,
 	CostMeter,
 	createRoleAgent,
 	defineTools,
 	quoteInstruction,
-	requireModel,
 	routerErrorCode,
 	routerModel,
 	walletBalanceTool,
@@ -57,9 +57,11 @@ export async function runBuyerOnce(deps: {
 
 	const hired: string[] = [];
 	const pendingApprovals: string[] = [];
+	let deniedReason: string | undefined;
 	const onEvent = (e: HireToolEvent) => {
 		if (e.status === "hired") hired.push(e.jobId);
 		if (e.status === "pending_approval") pendingApprovals.push(e.approvalId);
+		if (e.status === "denied") deniedReason = e.reason;
 	};
 	try {
 		const instruction = fromUtf8(
@@ -80,10 +82,11 @@ export async function runBuyerOnce(deps: {
 					),
 				)
 			: "";
-		const meter = new CostMeter(requireModel(aeon.catalog, hirer.agent.model));
+		const model = activeModel(aeon.catalog, hirer.agent.model);
+		const meter = new CostMeter(model);
 		const agent = createRoleAgent({
 			role: buyerRole,
-			model: routerModel(aeon.router, hirer.agent.model, meter),
+			model: routerModel(aeon.router, model.id, meter),
 			tools: defineTools({
 				...marketTools(db, aeon, hirer, onEvent),
 				wallet_balance: walletBalanceTool(() =>
@@ -102,6 +105,9 @@ export async function runBuyerOnce(deps: {
 			persona,
 		});
 		await agent.generate({ prompt: quoteInstruction(instruction) });
+		if (hired.length === 0 && pendingApprovals.length === 0) {
+			throw new Error(deniedReason ?? "NO_HIRE_PROPOSED");
+		}
 		await db
 			.update(agentTasks)
 			.set({
@@ -113,10 +119,14 @@ export async function runBuyerOnce(deps: {
 			.where(eq(agentTasks.id, id));
 		return { taskId: id, status: "done", hired, pendingApprovals };
 	} catch (err) {
+		const routerCode = routerErrorCode(err);
+		const message = err instanceof Error ? err.message : "";
 		const code =
-			routerErrorCode(err) !== "UNKNOWN"
-				? routerErrorCode(err)
-				: (err as Error).message.slice(0, 64);
+			routerCode !== "UNKNOWN"
+				? routerCode
+				: /^[A-Z_]+$/.test(message)
+					? message
+					: "INTERNAL";
 		console.error(`buyer task ${id} failed: ${code}`);
 		await db
 			.update(agentTasks)

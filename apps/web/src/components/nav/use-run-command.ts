@@ -1,19 +1,16 @@
 // apps/web/src/components/nav/use-run-command.ts
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
-import { useDisconnect } from "wagmi";
 
 import { useThemeToggle } from "@/components/theme/use-theme-toggle";
-import { signOut } from "@/lib/auth-client";
 import type { CommandItem } from "@/lib/nav";
+import { useSignOut } from "./use-sign-out";
 
 export function useRunCommand(): (item: CommandItem) => Promise<void> {
 	const router = useRouter();
-	const queryClient = useQueryClient();
-	const { disconnect } = useDisconnect();
+	const { mutate: signOut } = useSignOut();
 	const toggleTheme = useThemeToggle();
 
 	return useCallback(
@@ -26,13 +23,10 @@ export function useRunCommand(): (item: CommandItem) => Promise<void> {
 					toggleTheme();
 					return;
 				case "signOut":
-					await signOut();
-					disconnect();
-					queryClient.clear();
-					router.replace("/login");
+					signOut();
 					return;
 			}
 		},
-		[router, queryClient, disconnect, toggleTheme],
+		[router, signOut, toggleTheme],
 	);
 }

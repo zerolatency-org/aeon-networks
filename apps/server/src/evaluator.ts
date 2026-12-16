@@ -7,7 +7,12 @@
 //   3. judgment   - the model's structured verdict, the result passed as quoted data
 //   4. decision   - pass -> complete; fail -> dispute; unsure -> an approval for the owner
 // After a completion by an agent evaluator, the result is archived into that agent's vault.
-import { agentVault, openAgentKey, serverSigner } from "@aeon/api/agent-keys";
+import {
+	agentVault,
+	openAgentKey,
+	serverSigner,
+	withVaultWrite,
+} from "@aeon/api/agent-keys";
 import type { AeonServices } from "@aeon/api/context";
 import { aeonEscrowAbi } from "@aeon/chain";
 import {
@@ -32,12 +37,12 @@ import {
 import { jobDeliveries, jobRuns } from "@aeon/db/schema/hiring";
 import { usageEvents } from "@aeon/db/schema/runtime";
 import {
+	activeModel,
 	CostMeter,
 	checkResult,
 	DEFAULT_MODEL,
 	judge,
 	parseTaskSpec,
-	requireModel,
 	routerErrorCode,
 	routerModel,
 	type TaskSpec,
@@ -381,8 +386,9 @@ async function decide(
 	if (broken.length > 0) return fail(broken);
 
 	// 3. the model's judgment, on Router credit; the result reaches it as quoted data
-	const modelId = me.agent?.model ?? DEFAULT_MODEL;
-	const meter = new CostMeter(requireModel(aeon.catalog, modelId));
+	const model = activeModel(aeon.catalog, me.agent?.model ?? DEFAULT_MODEL);
+	const modelId = model.id;
+	const meter = new CostMeter(model);
 	const verdict = await judge(
 		routerModel(aeon.router, modelId, meter),
 		spec,
@@ -464,7 +470,9 @@ async function archive(
 			tokenId: me.agent.tokenId,
 			privateKey: me.privateKey,
 		});
-		const saved = await vault.archive(job.chainJobId.toString(), plaintext);
+		const saved = await withVaultWrite(db, me.agent.id, () =>
+			vault.archive(job.chainJobId.toString(), plaintext),
+		);
 		await db
 			.insert(jobArchives)
 			.values({

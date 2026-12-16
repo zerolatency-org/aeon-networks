@@ -5,7 +5,9 @@ import {
 	githubUser,
 	injectWallet,
 	mockApi,
+	ownedWallet,
 	rejectNextSignature,
+	walletUser,
 } from "./support";
 
 async function connectWallet(page: Page) {
@@ -25,6 +27,23 @@ const signButton = (page: Page) =>
 	page.getByRole("button", { name: "Sign message" });
 const balance = (page: Page) =>
 	page.getByRole("button", { name: "Wallet and balance" });
+
+test("the navbar signs out and the account no longer opens a protected page", async ({
+	page,
+}) => {
+	const session = await mockApi(page, {
+		user: walletUser,
+		wallets: [ownedWallet],
+	});
+	await page.goto("/agents");
+	const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+	await expect(signOut).toBeVisible();
+	await signOut.click();
+	await expect(page).toHaveURL(/\/login(?:\?|$)/);
+	expect(session.user).toBeNull();
+	await page.goto("/agents");
+	await expect(page).toHaveURL(/\/login\?next=%2Fagents$/);
+});
 
 test("a signed-out visitor is sent to login, and public pages stay open", async ({
 	page,

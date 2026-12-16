@@ -210,9 +210,12 @@ test.describe("Agent Detail Page /agents/[id]", () => {
 		).toBeVisible();
 
 		// Memory Tab
+		await page.route("**/rpc/vault/archive", (route) =>
+			route.fulfill({ json: { json: { entries: [] }, meta: [] } }),
+		);
 		await page.getByRole("link", { name: "Memory" }).click();
 		await expect(page).toHaveURL(/\?tab=memory/);
-		await expect(page.getByText("No memory entries yet")).toBeVisible();
+		await expect(page.getByText("No archived results yet.")).toBeVisible();
 
 		// Activity Tab
 		await page.getByRole("link", { name: "Activity" }).click();

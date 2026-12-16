@@ -3,8 +3,10 @@
 // reach the agent's vault (its archive on 0G, anchored on its token).
 import { aeonAgentNftAbi } from "@aeon/chain";
 import { fromUtf8 } from "@aeon/crypto/encoding";
+import type { Database } from "@aeon/db";
 import type { BlobStore } from "@aeon/storage";
 import { createVault, type Vault } from "@aeon/vault";
+import { sql } from "drizzle-orm";
 import {
 	type Chain,
 	createWalletClient,
@@ -18,6 +20,20 @@ import { privateKeyToAccount } from "viem/accounts";
 
 import type { AeonServices } from "./context";
 import { sealContext } from "./routers/agents";
+
+/** Serialize updates to one agent's on-chain vault manifest across API and worker processes. */
+export function withVaultWrite<T>(
+	db: Database,
+	agentId: string,
+	write: () => Promise<T>,
+) {
+	return db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtextextended(${agentId}, 0))`,
+		);
+		return write();
+	});
+}
 
 /** Opens an agent wallet's private key. Keep it for one action, then drop it. */
 export async function openAgentKey(
