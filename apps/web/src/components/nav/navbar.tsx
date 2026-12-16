@@ -119,17 +119,24 @@ export function Navbar() {
 						>
 							GitHub
 						</a>
-						<Button
-							variant="ghost"
-							size="sm"
-							aria-label="Open command palette"
-							onClick={() => setPaletteOpen(true)}
-						>
-							<MagnifyingGlass aria-hidden size={18} />
-							<kbd className="num text-fg-3 hidden text-[11px] lg:inline">
+						<div className="relative">
+							<Button
+								variant="ghost"
+								size="sm"
+								className="lg:pr-9"
+								aria-label="Open command palette"
+								aria-keyshortcuts="Meta+K Control+K"
+								onClick={() => setPaletteOpen(true)}
+							>
+								<MagnifyingGlass aria-hidden size={18} />
+							</Button>
+							<kbd
+								aria-hidden
+								className="num text-fg-3 pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 text-[11px] lg:inline"
+							>
 								⌘K
 							</kbd>
-						</Button>
+						</div>
 						<ThemeSwitch />
 						<AccountSlot />
 						<Button

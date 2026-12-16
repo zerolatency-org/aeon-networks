@@ -1,12 +1,10 @@
 "use client";
-import dynamic from "next/dynamic";
-import { type ReactNode, Suspense, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { useLoad3d } from "./use-load-3d";
 
-const Market3d = dynamic(() => import("./market3d").then((m) => m.Market3d), {
-	ssr: false,
-	loading: () => null,
-});
+const Market3d = lazy(() =>
+	import("./market3d").then((module) => ({ default: module.Market3d })),
+);
 export function HeroVisual({ poster }: { poster: ReactNode }) {
 	const { ref, load } = useLoad3d<HTMLDivElement>();
 	const [ready, setReady] = useState(false);

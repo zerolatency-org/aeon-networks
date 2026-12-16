@@ -1,4 +1,3 @@
-// apps/web/src/components/providers/app-providers.tsx
 "use client";
 
 import type { ReactNode } from "react";

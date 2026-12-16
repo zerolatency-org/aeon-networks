@@ -28,12 +28,14 @@ export function Hero() {
 				<div className="flex flex-wrap items-center gap-4 pt-1">
 					<Link
 						href={HERO.primary.href}
+						prefetch={false}
 						className="bg-lumen text-lumen-ink inline-flex h-11 items-center rounded-lg px-6 font-medium transition-opacity hover:opacity-90"
 					>
 						{HERO.primary.label}
 					</Link>
 					<Link
 						href={HERO.secondary.href}
+						prefetch={false}
 						className="text-fg-2 hover:text-fg hover:bg-surface-2 border-border inline-flex h-11 items-center rounded-lg border px-5 font-medium transition-colors"
 					>
 						{HERO.secondary.label}

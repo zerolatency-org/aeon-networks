@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { budgetProblems, gzipBytes, isThreeChunk, kb } from "./budget";
+import { mockApi } from "./support";
 
 test("landing JavaScript stays within budget", async ({ page }) => {
 	test.skip(process.env.CI !== "true", "Production budget is measured in CI");
+	await mockApi(page);
 	const base: number[] = [];
 	const three: number[] = [];
 	await page.route("**/_next/static/**/*.js", async (route) => {

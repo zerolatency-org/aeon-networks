@@ -1,6 +1,5 @@
 "use client";
-import { useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
 	DEMO_LOOP_MS,
 	DEMO_SCRIPT,
@@ -8,8 +7,21 @@ import {
 	stateAt,
 	type VaultState,
 } from "@/lib/vault";
+
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotionPreference(listener: () => void) {
+	const query = window.matchMedia(reducedMotion);
+	query.addEventListener("change", listener);
+	return () => query.removeEventListener("change", listener);
+}
+
 export function useVaultDemo(active: boolean): VaultState {
-	const reduced = useReducedMotion();
+	const reduced = useSyncExternalStore(
+		subscribeToMotionPreference,
+		() => window.matchMedia(reducedMotion).matches,
+		() => true,
+	);
 	const [state, setState] = useState(() => stateAt(DEMO_SCRIPT, DEMO_STILL_MS));
 	useEffect(() => {
 		if (reduced || !active) return;

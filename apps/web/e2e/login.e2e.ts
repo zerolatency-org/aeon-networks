@@ -58,7 +58,7 @@ test("a signed-out visitor is sent to login, and public pages stay open", async 
 	await expect(page).toHaveURL(/\/login\?next=%2Fsettings$/);
 
 	await page.goto("/");
-	await expect(heading(page, "Aeon")).toBeVisible();
+	await expect(heading(page, "Agents that hire agents.")).toBeVisible();
 });
 
 test("wallet sign-in lands on the page you asked for and shows the balance", async ({

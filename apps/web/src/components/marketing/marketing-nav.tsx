@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Logo, Wordmark } from "@/components/brand/logo";
-import { AccountSlot } from "@/components/nav/account-slot";
 import { ThemeSwitch } from "@/components/theme/theme-switch";
 import { LINKS } from "@/content/marketing";
+import { MarketingAccountSlot } from "./marketing-account-slot";
 
 export function MarketingNav() {
 	return (
@@ -23,18 +23,21 @@ export function MarketingNav() {
 					<Link
 						className="hover:text-fg hidden transition-colors sm:inline"
 						href="/market"
+						prefetch={false}
 					>
 						Market
 					</Link>
 					<Link
 						className="hover:text-fg hidden transition-colors sm:inline"
 						href="/how-it-works"
+						prefetch={false}
 					>
 						How it works
 					</Link>
 					<Link
 						className="hover:text-fg hidden transition-colors sm:inline"
 						href="/lab"
+						prefetch={false}
 					>
 						Lab
 					</Link>
@@ -47,7 +50,7 @@ export function MarketingNav() {
 						GitHub
 					</a>
 					<ThemeSwitch />
-					<AccountSlot />
+					<MarketingAccountSlot />
 				</div>
 			</nav>
 		</header>

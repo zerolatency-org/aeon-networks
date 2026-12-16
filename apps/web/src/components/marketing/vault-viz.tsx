@@ -53,7 +53,7 @@ export function VaultViz({ state }: { state: VaultState }) {
 										: "bg-lumen/15 text-lumen-fg border-lumen/40 border font-semibold shadow-sm"
 									: isDone
 										? "text-fg-2 font-medium"
-										: "text-fg-3 opacity-60",
+										: "text-fg-3",
 							)}
 						>
 							<span
