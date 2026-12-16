@@ -1,10 +1,12 @@
 // packages/harness/src/index.ts
 export { budgetSpent } from "./budget";
 export {
+	activeModel,
 	type Catalog,
 	DEFAULT_CATALOG,
 	DEFAULT_MODEL,
 	defineCatalog,
+	fetchRouterCatalog,
 	type ModelInfo,
 	requireModel,
 	UnknownModelError,

@@ -101,7 +101,9 @@ test.describe("Agents Grid and Navigation", () => {
 		await expect(
 			page.getByRole("heading", { name: "No agents yet" }),
 		).toBeVisible();
-		await expect(page.getByRole("link", { name: "New agent" })).toBeVisible();
+		const newAgentLinks = page.getByRole("link", { name: "New agent" });
+		await expect(newAgentLinks).toHaveCount(2);
+		await expect(newAgentLinks.last()).toHaveAttribute("href", "/agents/new");
 	});
 
 	test("shows agent card and links to detail page", async ({ page }) => {
@@ -132,6 +134,13 @@ test.describe("Mint Wizard /agents/new", () => {
 		page,
 	}) => {
 		await page.goto("/agents/new");
+		await page.getByRole("button", { name: /Wallet and balance/ }).click();
+		await page.getByRole("button", { name: "Connect wallet" }).click();
+		await page
+			.getByRole("dialog")
+			.getByRole("button", { name: /MetaMask/ })
+			.first()
+			.click();
 
 		await expect(
 			page.getByRole("heading", { name: "New agent" }),
@@ -144,10 +153,7 @@ test.describe("Mint Wizard /agents/new", () => {
 		await page.getByRole("button", { name: "Next" }).click();
 
 		// Step 2: Persona & Model
-		await expect(
-			page.getByRole("button", { name: "Research assistant" }),
-		).toBeVisible();
-		await page.getByRole("button", { name: "Research assistant" }).click();
+		await page.getByRole("button", { name: "Researcher" }).click();
 		await expect(page.getByLabel("Persona")).not.toHaveValue("");
 		await page.getByRole("button", { name: "Next" }).click();
 
@@ -175,7 +181,7 @@ test.describe("Agent Detail Page /agents/[id]", () => {
 
 		await expect(page.getByRole("heading", { name: "Scout" })).toBeVisible();
 		await expect(page.getByText("Active")).toBeVisible();
-		await expect(page.getByText("0.05 0G")).toBeVisible();
+		await expect(page.getByText("0.05 0G", { exact: true })).toBeVisible();
 
 		// Tabs navigation
 		await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
@@ -210,9 +216,12 @@ test.describe("Agent Detail Page /agents/[id]", () => {
 		).toBeVisible();
 
 		// Memory Tab
+		await page.route("**/rpc/vault/archive", (route) =>
+			route.fulfill({ json: { json: { entries: [] }, meta: [] } }),
+		);
 		await page.getByRole("link", { name: "Memory" }).click();
 		await expect(page).toHaveURL(/\?tab=memory/);
-		await expect(page.getByText("No memory entries yet")).toBeVisible();
+		await expect(page.getByText("No archived results yet.")).toBeVisible();
 
 		// Activity Tab
 		await page.getByRole("link", { name: "Activity" }).click();

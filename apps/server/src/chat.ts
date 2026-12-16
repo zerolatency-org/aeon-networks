@@ -11,11 +11,11 @@ import type { Database } from "@aeon/db";
 import { agents, agentWallets } from "@aeon/db/schema/aeon";
 import { usageEvents } from "@aeon/db/schema/runtime";
 import {
+	activeModel,
 	CostMeter,
 	chatRole,
 	createRoleAgent,
 	defineTools,
-	requireModel,
 	routerErrorCode,
 	routerModel,
 	walletBalanceTool,
@@ -24,6 +24,8 @@ import { and, eq } from "drizzle-orm";
 import type { Context } from "hono";
 import type { Hex } from "viem";
 import { z } from "zod";
+
+import { loadHirer, marketTools } from "./hiring";
 
 /** Router spend cap for one chat turn, in neuron (0.01 0G). */
 export const CHAT_BUDGET_NEURON = 10n ** 16n;
@@ -78,11 +80,25 @@ export function chatHandler(deps: {
 					),
 				)
 			: "";
-		const meter = new CostMeter(requireModel(aeon.catalog, agent.model));
+		const model = activeModel(aeon.catalog, agent.model);
+		const meter = new CostMeter(model);
+		const hirer = await loadHirer(deps.db, aeon, agent.id, {
+			hireDepth: 0,
+			role: "chat",
+		});
 		const chat = createRoleAgent({
-			role: chatRole,
-			model: routerModel(aeon.router, agent.model, meter),
+			role: {
+				...chatRole,
+				tools: [...chatRole.tools, "market_search", "market_hire"],
+				instructions: (ctx, extra) =>
+					[
+						"When your owner explicitly asks you to hire another agent, search the marketplace, then propose one hire with a concrete task and acceptance criteria. The owner must approve it before it can run. Describe the tool's actual outcome.",
+						chatRole.instructions(ctx, extra),
+					].join("\n"),
+			},
+			model: routerModel(aeon.router, model.id, meter),
 			tools: defineTools({
+				...marketTools(deps.db, aeon, hirer),
 				wallet_balance: walletBalanceTool(() =>
 					aeon.client.getBalance({ address: wallet as Hex }),
 				),
@@ -115,7 +131,7 @@ export function chatHandler(deps: {
 						userId: session.user.id,
 						agentId: agent.id,
 						kind: "chat",
-						model: agent.model,
+						model: model.id,
 						promptTokens: meter.inputTokens,
 						completionTokens: meter.outputTokens,
 						cost: meter.costNeuron(),

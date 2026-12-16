@@ -2,7 +2,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { AgentFace } from "@/components/agents/agent-face";
 import type { AgentView } from "@/lib/agents-parse";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/chat-reducer";
 import { type ChatThread, getThread, saveThread } from "@/lib/chat-storage";
 import { createStreamParser } from "@/lib/chat-stream";
+import { hireReason } from "@/lib/hire-status";
 import { ChatComposer } from "./chat-composer";
 import { ChatMessages } from "./chat-messages";
 
@@ -50,9 +51,10 @@ export function ChatView({
 		staleTime: 60_000,
 	});
 
-	const currentModelPricing = modelsData?.models.find(
-		(m) => m.id === agent.model,
-	);
+	const currentModelPricing =
+		modelsData?.models.find((m) => m.id === agent.model) ??
+		modelsData?.models.find((m) => m.id === "qwen3-omni-flash") ??
+		modelsData?.models[0];
 
 	const face = fromServerAvatar(agent.avatarKind, agent.avatarRef) ?? {
 		kind: "dicebear" as const,
@@ -81,6 +83,9 @@ export function ChatView({
 		},
 		[agent.id, agent.name, agent.avatarKind, agent.avatarRef],
 	);
+	useEffect(() => {
+		if (state.status !== "streaming") persistState(state);
+	}, [persistState, state]);
 
 	const runTurn = async (
 		messagesPayload: { role: "user" | "assistant"; content: string }[],
@@ -144,7 +149,10 @@ export function ChatView({
 					} else if (event.type === "finish") {
 						dispatch({ type: "finish", usage: event.usage });
 					} else if (event.type === "error") {
-						dispatch({ type: "error", message: event.error });
+						dispatch({
+							type: "error",
+							message: hireReason(event.error) ?? event.error,
+						});
 					}
 				});
 			}
@@ -169,7 +177,6 @@ export function ChatView({
 			}
 		} finally {
 			abortControllerRef.current = null;
-			persistState(state);
 		}
 	};
 
@@ -240,7 +247,7 @@ export function ChatView({
 					<div>
 						<h1 className="font-serif text-2xl font-semibold">{agent.name}</h1>
 						<p className="text-fg-3 text-xs">
-							Model: {agent.model} · #{agent.tokenId}
+							Model: {currentModelPricing?.id ?? agent.model} · #{agent.tokenId}
 						</p>
 					</div>
 				</div>

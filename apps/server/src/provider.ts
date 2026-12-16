@@ -25,13 +25,13 @@ import { jobs } from "@aeon/db/schema/chain";
 import { jobDeliveries, jobRuns } from "@aeon/db/schema/hiring";
 import { usageEvents } from "@aeon/db/schema/runtime";
 import {
+	activeModel,
 	CostMeter,
 	createRoleAgent,
 	defineTools,
 	parseTaskSpec,
 	providerRole,
 	quoteTask,
-	requireModel,
 	routerErrorCode,
 	routerModel,
 	walletBalanceTool,
@@ -318,10 +318,11 @@ async function produceResult(
 				),
 			)
 		: "";
-	const meter = new CostMeter(requireModel(aeon.catalog, agent.model));
+	const model = activeModel(aeon.catalog, agent.model);
+	const meter = new CostMeter(model);
 	const provider = createRoleAgent({
 		role: providerRole,
-		model: routerModel(aeon.router, agent.model, meter),
+		model: routerModel(aeon.router, model.id, meter),
 		tools: defineTools({
 			wallet_balance: walletBalanceTool(() =>
 				aeon.client.getBalance({ address: wallet.address as Hex }),
@@ -357,7 +358,7 @@ async function produceResult(
 		agentId: agent.id,
 		jobId: job.chainJobId,
 		kind: "job",
-		model: agent.model,
+		model: model.id,
 		promptTokens: meter.inputTokens,
 		completionTokens: meter.outputTokens,
 		cost: meter.costNeuron(),

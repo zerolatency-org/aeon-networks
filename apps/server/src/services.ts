@@ -5,7 +5,7 @@ import { createAuth, createWalletLinker } from "@aeon/auth";
 import { chainFor, loadDeployment } from "@aeon/chain";
 import { createSecretBox } from "@aeon/crypto";
 import { createDb } from "@aeon/db";
-import { DEFAULT_CATALOG } from "@aeon/harness";
+import { DEFAULT_CATALOG, fetchRouterCatalog } from "@aeon/harness";
 import { createMemoryStore, createOgStore, withDeadline } from "@aeon/storage";
 import { createPublicClient, type Hex, http, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -17,9 +17,9 @@ export const auth = createAuth(ENV, db);
 export const wallets = createWalletLinker(auth, db, ENV);
 /** The Aeon Verifier's key: only the worker signs with it. */
 export const verifierKey = ENV.AEON_VERIFIER_PRIVATE_KEY as Hex | undefined;
-export const aeon = loadAeonServices();
+export const aeon = await loadAeonServices();
 
-function loadAeonServices(): AeonServices | null {
+async function loadAeonServices(): Promise<AeonServices | null> {
 	if (
 		!ENV.MASTER_KEY ||
 		!ENV.ROUTER_API_KEY ||
@@ -31,6 +31,12 @@ function loadAeonServices(): AeonServices | null {
 		return null;
 	}
 	const deployment = loadDeployment(ENV.DEPLOYMENT_FILE);
+	const catalog = await fetchRouterCatalog(ENV.ROUTER_BASE_URL).catch(() => {
+		console.warn(
+			"Could not load the 0G Router catalog; using the bundled models",
+		);
+		return DEFAULT_CATALOG;
+	});
 	return {
 		client: createPublicClient({
 			chain: chainFor(deployment.chainId, ENV.OG_RPC_URL),
@@ -39,7 +45,7 @@ function loadAeonServices(): AeonServices | null {
 		deployment,
 		box: createSecretBox(ENV.MASTER_KEY),
 		router: { baseURL: ENV.ROUTER_BASE_URL, apiKey: ENV.ROUTER_API_KEY },
-		catalog: DEFAULT_CATALOG,
+		catalog,
 		mailbox: {
 			maxBytes: ENV.MAILBOX_MAX_BYTES,
 			quotaBytes: ENV.MAILBOX_QUOTA_BYTES,

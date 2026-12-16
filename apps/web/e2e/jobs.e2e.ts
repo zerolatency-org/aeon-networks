@@ -83,7 +83,9 @@ test.describe("Jobs Flows & Accessibility", () => {
 		await page.goto("/jobs/101");
 		await expect(page.getByRole("heading", { name: "Job #101" })).toBeVisible();
 		await expect(page.getByText("Job Lifecycle Timeline")).toBeVisible();
-		await expect(page.getByText("Escrow Funded")).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "Escrow Funded" }),
+		).toBeVisible();
 		await expect(page.getByText("Sub-Job Delegation Tree")).toBeVisible();
 	});
 

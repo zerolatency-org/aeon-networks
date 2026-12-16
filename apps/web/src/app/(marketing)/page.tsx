@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import { AgentsSection } from "@/components/marketing/agents-section";
 import { BuiltOn0g } from "@/components/marketing/built-on-0g";
 import { Hero } from "@/components/marketing/hero";
-import { JobScene } from "@/components/marketing/job-scene";
+import { LandingDemos } from "@/components/marketing/landing-demos";
 import { StatsSkeleton, StatsStrip } from "@/components/marketing/stats-strip";
-import { VaultSection } from "@/components/marketing/vault-section";
 export const revalidate = 60;
 export default function LandingPage() {
 	return (
@@ -18,8 +17,7 @@ export default function LandingPage() {
 					<StatsStrip />
 				</Suspense>
 			</section>
-			<JobScene />
-			<VaultSection />
+			<LandingDemos />
 			<AgentsSection />
 			<BuiltOn0g />
 		</main>

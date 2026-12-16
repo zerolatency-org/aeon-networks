@@ -126,7 +126,12 @@ export async function runHire(
 		// 5. Deliver encrypted task to mailbox
 		if (!session.taskDelivered && session.confirmedJob) {
 			onEvent({ step: "deliver" });
-			await deps.deliverTask(session.confirmedJob.jobId, draft.envelope);
+			try {
+				await deps.deliverTask(session.confirmedJob.jobId, draft.envelope);
+			} catch (error) {
+				if (!(error instanceof ApiError) || error.code !== "ALREADY_DELIVERED")
+					throw error;
+			}
 			session.taskDelivered = true;
 		}
 

@@ -119,6 +119,12 @@ export async function mockApi(
 		return json(route, 404, rpcError("NOT_FOUND", 404));
 	});
 
+	await page.route("**/api/agents", (route) => {
+		if (route.request().method() !== "GET") return route.fallback();
+		if (!state.user) return json(route, 401, { code: "UNAUTHORIZED" });
+		return json(route, 200, { agents: [] });
+	});
+
 	await page.route("**/api/auth/siwe/nonce", (route) => {
 		state.calls.nonce++;
 		return json(route, 200, { nonce: "e2eNonce12345678" });

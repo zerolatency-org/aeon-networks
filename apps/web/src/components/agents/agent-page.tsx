@@ -98,7 +98,7 @@ export function AgentPage({ id, tab }: { id: string; tab: TabId }) {
 			{tab === "wallet" && <WalletTab agent={agent} />}
 			{tab === "listing" && <ListingTab agent={agent} />}
 			{tab === "policy" && <PolicyTab agent={agent} />}
-			{tab === "memory" && <MemoryTab />}
+			{tab === "memory" && <MemoryTab agentId={agent.id} />}
 			{tab === "activity" && <ActivityTab />}
 		</div>
 	);

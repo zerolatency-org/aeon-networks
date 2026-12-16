@@ -44,7 +44,11 @@ export function BalancePill({ address }: { address: `0x${string}` }) {
 				<Button
 					variant="outline"
 					className="rounded-full"
-					aria-label="Wallet and balance"
+					aria-label={
+						view.kind === "loading"
+							? "Wallet and balance"
+							: `Wallet and balance: ${view.text}`
+					}
 				>
 					{view.kind === "loading" ? (
 						<Skeleton className="h-4 w-16" />
@@ -59,6 +63,7 @@ export function BalancePill({ address }: { address: `0x${string}` }) {
 
 			<Popover.Portal>
 				<Popover.Content
+					aria-label="Wallet balances"
 					align="end"
 					sideOffset={8}
 					className="glass z-50 w-72 rounded-xl p-4 outline-none"

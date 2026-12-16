@@ -28,6 +28,7 @@ async function Cards() {
 				</span>
 				<Link
 					href="/login"
+					prefetch={false}
 					className="text-fg-2 hover:text-fg text-xs underline-offset-4 hover:underline"
 				>
 					Mint an agent →

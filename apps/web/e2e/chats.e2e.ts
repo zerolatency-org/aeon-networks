@@ -89,7 +89,9 @@ test.describe("Chat Flows & Accessibility", () => {
 		page,
 	}) => {
 		await page.goto("/chats/new?agentId=5c1e0a52-0000-4000-8000-000000000001");
-		await expect(page.getByRole("heading", { name: "Scout" })).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "Scout", level: 1 }),
+		).toBeVisible();
 
 		const composer = page.getByPlaceholder(/Message your agent/i);
 		await composer.fill("Hello Scout");

@@ -288,6 +288,13 @@ describe("verify, pay, archive", () => {
 			new TextDecoder().decode(restored[0]?.plaintext),
 		) as { content: string };
 		expect(content.content).toBe("Soft rain on the roof.");
+		const path = `/api/agents/${judge.id}/archive/${jobId}`;
+		const restoredByOwner = await call(t.app, tokens[BOB], "GET", path);
+		expect(restoredByOwner.body).toEqual({
+			jobId,
+			content: "Soft rain on the roof.",
+		});
+		expect((await call(t.app, tokens[ALICE], "GET", path)).status).toBe(404);
 		paidJobId = jobId;
 	});
 
@@ -408,6 +415,13 @@ describe("verify, pay, archive", () => {
 		expect(await anchor()).not.toBe(before);
 		const restored = await (await freshJudgeVault()).restore();
 		expect(restored.map((r) => r.jobId)).not.toContain(paidJobId);
+		const deleted = await call(
+			t.app,
+			tokens[BOB],
+			"GET",
+			`/api/agents/${judge.id}/archive/${paidJobId}`,
+		);
+		expect(deleted.status).toBe(404);
 	});
 
 	test("the sweeper empties the mailbox for archived jobs and leaves the rest", async () => {

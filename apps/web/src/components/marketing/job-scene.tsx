@@ -15,7 +15,6 @@ import {
 	User,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { JOB_STEPS, LANES, type LaneId } from "@/content/marketing";
 import { movesNote, stepState } from "@/lib/job-scene";
 import { cn } from "@/lib/utils";
@@ -381,7 +380,7 @@ export function JobScene() {
 												<span className="bg-surface-3 size-1.5 rounded-full" />
 												<span>Client Standby · Steps 01–09</span>
 											</div>
-											<p className="text-fg-3/80 mt-1 text-[11px] leading-snug">
+											<p className="text-fg-3 mt-1 text-[11px] leading-snug">
 												Payload sealed with client AES-256 key. Key stays in
 												device memory until local archive.
 											</p>
@@ -395,7 +394,7 @@ export function JobScene() {
 												<span className="bg-surface-3 size-1.5 rounded-full" />
 												<span>Consensus Standby · Steps 01–07</span>
 											</div>
-											<p className="text-fg-3/80 mt-1 text-[11px] leading-snug">
+											<p className="text-fg-3 mt-1 text-[11px] leading-snug">
 												Assertion test runner standing by on 0G Consensus to
 												inspect provider output.
 											</p>
@@ -474,7 +473,7 @@ export function JobScene() {
 																? "text-fg-2"
 																: isDone
 																	? "text-fg-3"
-																	: "text-fg-3/70",
+																	: "text-fg-3",
 														)}
 													>
 														{s.line}
@@ -506,7 +505,7 @@ export function JobScene() {
 															<span className="bg-surface-3 size-1.5 rounded-full" />
 															<span>Escrow Locked · Steps 04–08</span>
 														</div>
-														<p className="text-fg-3/80 mt-0.5 text-[10px] leading-snug">
+														<p className="text-fg-3 mt-0.5 text-[10px] leading-snug">
 															Funds held trustless in Galileo EVM contract
 															pending verifier consensus check.
 														</p>

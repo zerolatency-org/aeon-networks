@@ -96,6 +96,8 @@ jobs:
     timeout-minutes: 20
     env:
       NEXT_PUBLIC_ENABLE_LAB: "1"
+      NEXT_PUBLIC_RPC_URL: https://rpc.aeon.test
+      NEXT_PUBLIC_EXPLORER_URL: https://scan.aeon.test
       NEXT_TELEMETRY_DISABLED: "1"
       API_URL: http://127.0.0.1:9
     steps:

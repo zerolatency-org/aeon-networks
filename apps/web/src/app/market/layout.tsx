@@ -1,6 +1,8 @@
 // apps/web/src/app/market/layout.tsx
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Navbar } from "@/components/nav/navbar";
+import { AppProviders } from "@/components/providers/app-providers";
 import { buildPageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -11,5 +13,10 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default function MarketLayout({ children }: { children: ReactNode }) {
-	return <>{children}</>;
+	return (
+		<AppProviders>
+			<Navbar />
+			{children}
+		</AppProviders>
+	);
 }

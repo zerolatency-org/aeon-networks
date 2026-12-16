@@ -3,6 +3,7 @@
 // works hired jobs; the evaluator verifies, pays and archives; the buyer acts on owners'
 // instructions and approved hires; the keeper settles silent jobs; the sweeper empties
 // the mailbox. Run: cd apps/server && bun run worker
+import { setTimeout as sleep } from "node:timers/promises";
 import { privateKeyToAccount } from "viem/accounts";
 
 import { runBuyerOnce } from "./buyer";
@@ -47,7 +48,9 @@ async function loop(
 		} catch (err) {
 			console.error(`${name} pass failed: ${(err as Error).name}`);
 		}
-		await Bun.sleep(intervalMs);
+		await sleep(intervalMs, undefined, { signal: stop.signal }).catch((err) => {
+			if (!stop.signal.aborted) throw err;
+		});
 	}
 }
 
@@ -81,7 +84,10 @@ const loops = [
 		const task = await runBuyerOnce({ db, aeon: services });
 		if (task) console.log(`buyer: task ${task.taskId} ${task.status}`);
 		const hire = await runApprovedHiresOnce(db, services);
-		if (hire) console.log(`buyer: approved hire ${hire.approvalId} done`);
+		if (hire?.jobId)
+			console.log(
+				`buyer: approved hire ${hire.approvalId} placed job ${hire.jobId}`,
+			);
 		return task !== null || hire !== null;
 	}),
 	loop("sweeper", 5 * 60_000, async () => {

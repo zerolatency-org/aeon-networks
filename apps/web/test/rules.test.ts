@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SRC = join(import.meta.dir, "../src");
+const TOKEN_STYLES = join(SRC, "styles", "tokens.css");
 
 function sourceFiles(dir: string): string[] {
 	return readdirSync(dir, { recursive: true, encoding: "utf8" })
@@ -29,7 +30,7 @@ describe("design rules", () => {
 
 	test("raw hex colors live in tokens.css only", () => {
 		for (const f of files) {
-			if (f.endsWith("styles/tokens.css")) continue;
+			if (f === TOKEN_STYLES) continue;
 			expect(readFileSync(f, "utf8"), f).not.toMatch(/#[0-9a-fA-F]{6}\b/);
 		}
 	});

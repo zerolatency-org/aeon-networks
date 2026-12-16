@@ -137,6 +137,63 @@ async function onlyRuns(chainJobId: string) {
 }
 
 describe("autonomous hiring on anvil", () => {
+	test("chat proposes a hire and only sends it after its owner approves", async () => {
+		router.reset();
+		router.script(hireCall(writer.tokenId), {
+			text: ["Waiting for approval."],
+		});
+		const next = await nextJobId();
+		const chat = await t.app.request(`/api/agents/${boss.id}/chat`, {
+			method: "POST",
+			headers: {
+				authorization: `Bearer ${tokens[ALICE]}`,
+				"content-type": "application/json",
+			},
+			body: JSON.stringify({
+				messages: [
+					{
+						role: "user",
+						content: "Hire Writer to write one line about rain.",
+					},
+				],
+			}),
+		});
+		expect(chat.status).toBe(200);
+		expect(await chat.text()).toContain("pending_approval");
+		expect(await nextJobId()).toBe(next);
+
+		const list = await call(t.app, tokens[ALICE], "GET", "/api/approvals");
+		const { approvals } = list.body as {
+			approvals: { id: string; reason: string }[];
+		};
+		const approval = approvals.find(
+			(item) => item.reason === "CHAT_NEEDS_OWNER",
+		);
+		expect(approval).toBeDefined();
+		const path = `/api/approvals/${approval?.id}`;
+		expect((await call(t.app, tokens[BOB], "GET", path)).status).toBe(404);
+		const review = await call(t.app, tokens[ALICE], "GET", path);
+		expect(review.body).toMatchObject({
+			hire: { task: "Write one line about rain." },
+		});
+		expect(
+			(
+				await call(t.app, tokens[ALICE], "POST", `${path}/decide`, {
+					approve: true,
+				})
+			).status,
+		).toBe(200);
+		expect(await runApprovedHiresOnce(t.db, aeon)).toMatchObject({
+			jobId: next.toString(),
+		});
+		const decided = await call(t.app, tokens[ALICE], "GET", path);
+		expect(decided.body).toMatchObject({
+			status: "done",
+			chainJobId: next.toString(),
+			hire: null,
+		});
+	});
+
 	test("one agent hires another, verifies it, and the owner is paid while both owners are offline", async () => {
 		router.reset();
 		router.script(

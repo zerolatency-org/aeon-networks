@@ -91,18 +91,43 @@ test.describe("Earnings, Memory & Activity Tabs", () => {
 		await expect(page.getByText("0.045 0G")).toBeVisible();
 	});
 
-	test("memory tab allows adding and viewing memories", async ({ page }) => {
+	test("memory tab restores and hides an archived result", async ({ page }) => {
+		await page.route("**/rpc/vault/archive", (route) =>
+			route.fulfill({
+				json: {
+					json: {
+						entries: [
+							{
+								jobId: "101",
+								rootHash: `0x${"a".repeat(64)}`,
+								size: 102,
+								createdAt: mockAgent.createdAt,
+							},
+						],
+					},
+					meta: [],
+				},
+			}),
+		);
+		await page.route("**/rpc/vault/restoreArchived", (route) => {
+			expect(route.request().postDataJSON()).toMatchObject({
+				json: { id: mockAgent.id, jobId: "101" },
+			});
+			return route.fulfill({
+				json: {
+					json: { jobId: "101", content: "Restored job result." },
+					meta: [],
+				},
+			});
+		});
 		await page.goto("/agents/5c1e0a52-0000-4000-8000-000000000001?tab=memory");
-		await expect(page.getByText("Agent memory")).toBeVisible();
-		await page.getByRole("button", { name: "+ Add context fact" }).click();
-
-		await page.getByLabel("Title").fill("New Guideline");
-		await page
-			.getByLabel(/Fact \/ Guideline Context/i)
-			.fill("Test context note");
-		await page.getByRole("button", { name: "Save to memory" }).click();
-
-		await expect(page.getByText("New Guideline")).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: "Agent vault" }),
+		).toBeVisible();
+		await page.getByRole("button", { name: "Restore result" }).click();
+		await expect(page.getByText("Restored job result.")).toBeVisible();
+		await page.getByRole("button", { name: "Hide result" }).click();
+		await expect(page.getByText("Restored job result.")).toBeHidden();
 	});
 
 	test("activity tab renders activity log without axe violations", async ({
